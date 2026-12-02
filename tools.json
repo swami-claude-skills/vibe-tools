@@ -4,7 +4,10 @@
     "built": "Thu Nov 12, 2026"
   },
   "groups": [
-    { "name": "3D relief & CNC", "color": "#38dafa" }
+    {
+      "name": "3D relief & CNC",
+      "color": "#38dafa"
+    }
   ],
   "tools": [
     {
@@ -13,8 +16,8 @@
       "group": "3D relief & CNC",
       "path": "relief-generator/",
       "summary": "Turns a render, photo, height map, or multi-view sheet into a smooth 3D relief for CNC carving, with a live 3D viewer, toolpath preview, tool-reach check, and STL, OBJ, height-map, outline, and contour exports.",
-      "whats_new": "New Flatten floor: drag boxes on the source image (or flatten everywhere) to remove bubbles that soft render shadows leave between letters. Also new: heightmap vs shaded image guidance.",
-      "updated": "Thu Nov 12, 2026"
+      "whats_new": "Updated to the latest dashboard design: new diagrams (the whole journey, the build pipeline, the four CNC passes, heightmap or shaded image), new toolbar, and a new audio overview.",
+      "updated": "Tue Dec 1, 2026"
     }
   ]
 }
