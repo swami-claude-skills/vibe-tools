@@ -22,6 +22,6 @@ Tool links never change: a bookmark always opens the newest version. Each tool s
 
 - `tools.json` lists the public tools; the library page (`index.html`) is built from it.
 - Each tool lives in its own folder (`relief-generator/index.html`).
-- Rebuild the library: `sh _build/build_all.sh <vibe-dashboard skill folder>`, then the audio overview with `_build/stress_audio.py` (see `_build/build_all.sh`).
+- Rebuild the library: `sh _build/build_all.sh <vibe-dashboard skill folder>`, then the audio overview with the vibe-dashboard skill's `scripts/stress_audio.py` (see `_build/build_all.sh`). Diagrams are drawn by `_build/viz.py`.
 - Only public tools ever go in this repo. Private or client tools are never committed here.
 - Changes go straight to `main`; GitHub Pages serves `main` within a minute or two.

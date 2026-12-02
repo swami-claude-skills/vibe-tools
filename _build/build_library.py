@@ -3,11 +3,13 @@
 Usage (from the repo root):
   python3 _build/build_library.py SKILL_DIR
     SKILL_DIR = the vibe-dashboard skill folder (holds assets/template.html and scripts/)
-Then run, in order: fit_patch.py, scripts/search_patch.py, mindmap_patch.py, and the audio overview build
+Then run, in order (see build_all.sh): fit_patch.py, visuals_patch.py, search_patch.py, names_patch.py, and the audio overview build
 (see the vibe-dashboard skill). _build/ is not served by GitHub Pages.
 Only PUBLIC tools ever go in tools.json or this repo.
 """
 import json, os, re, sys, html
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import viz
 SKILL = sys.argv[1]
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 T = open(os.path.join(SKILL, 'assets', 'template.html'), encoding='utf-8').read()
@@ -17,10 +19,10 @@ GCOLOR = {g['name']: g['color'] for g in GROUPS}
 SKILL_LIB = 'https://claude.ai/artifact/Mg8X9h2EDFMLnsPcG9d2SE'
 REPO = 'https://github.com/swami-claude-skills/vibe-tools'
 E = html.escape
-D = lambda s: f'<b class="dt">{E(s)}</b>'
+D = lambda s: f'<strong class="dt">{E(s)}</strong>'
 
 CATS = [('overview', '#38dafa', 'OVERVIEW'), ('library', '#38fa79', 'LIBRARY'),
-        ('using', '#dafa38', 'USING'), ('updates', '#fa9938', 'UPDATES'), ('reference', '#3879fa', 'REFERENCE')]
+        ('using', '#dafa38', 'USING'), ('updates', '#fa9938', 'UPDATES')]   # Glossary uses the template's silver `source` category
 def rgb(h): return ','.join(str(int(h[i:i+2], 16)) for i in (1, 3, 5))
 BADGE = {c[0]: c[2] for c in CATS}
 
@@ -29,8 +31,7 @@ def rep(old, new):
     assert T.count(old) >= 1, old[:70]
     T = T.replace(old, new, 1)
 
-rep("""    --cat-overview:#38dafa;   /* palette 1 (cyan)  */
-    --cat-source:#38fa79;     /* palette 2 (green) */""", '\n'.join(f'    --cat-{n}:{h};' for n, h, _ in CATS))
+rep("""    --cat-overview:#38dafa;   /* palette 1 (cyan)  */\n""", '\n'.join(f'    --cat-{n}:{h};' for n, h, _ in CATS) + '\n')
 rep("""  .toc-tip.tc-overview .tip-badge{color:var(--cat-overview);background:rgba(56,218,250,.10)}
   .toc-tip.tc-source .tip-badge{color:var(--cat-source);background:rgba(56,250,121,.10)}""",
     '\n'.join(f'  .toc-tip.tc-{n} .tip-badge{{color:var(--cat-{n});background:rgba({rgb(h)},.10)}}' for n, h, _ in CATS))
@@ -45,7 +46,6 @@ rep("""  .cat-overview .cat-badge{color:var(--cat-overview);background:rgba(56,2
     f'  .cat-{n} .cat-badge{{color:var(--cat-{n});background:rgba({rgb(h)},.10)}}\n  .cat-{n}{{border-left:3px solid var(--cat-{n})}}\n'
     f'  .toc-chip.tc-{n}{{border-left-color:var(--cat-{n})}}\n  .toc-chip.tc-{n}:hover{{color:var(--cat-{n})}}' for n, h, _ in CATS))
 rep('  .cite:hover{color:var(--cyan)}\n', '''  .cite:hover{color:var(--cyan)}
-  .dt{color:#fff;font-weight:700}
   .open-tool{display:inline-block;font-family:var(--mono);font-size:12px;font-weight:700;color:#0d0d0f;background:var(--cyan);border-radius:6px;padding:3px 10px;text-decoration:none;white-space:nowrap}
   .open-tool:hover{filter:brightness(1.15)}
   .status-grid{display:grid;grid-template-columns:max-content 1fr;gap:6px 16px;font-size:14px;margin:4px 0}
@@ -76,6 +76,23 @@ rows = ''.join(
     f'<td>{E(t["whats_new"])}</td><td>{D(t["updated"])}</td>'
     f'<td><a class="open-tool" href="{E(t["path"])}" target="_blank" rel="noopener">Open tool ↗</a></td></tr>' for t in TOOLS)
 
+def update_flow():
+    s = viz.SVG(900, 200)
+    s.text(450, 30, 'HOW A TOOL UPDATE REACHES YOU', viz.TEXT, 12, font=viz.MONO, weight=700)
+    steps = [('Tool improved', ['vibe coded with Claude'], viz.CYAN), ('Saved on GitHub', ['every version kept'], viz.GREEN),
+             ('Same link', ['now opens the new version'], viz.YELLOW), ('You reload', ['and see the new date'], viz.ORANGE)]
+    w, g = 190, 22
+    for i, (t, n, c) in enumerate(steps):
+        x = 24 + i * (w + g)
+        s.box(x, 60, w, 80, c, t, n, num=i + 1)
+        if i: s.arrow([(x - g, 100), (x - 2, 100)])
+    s.text(450, 175, 'a bookmark never needs changing', viz.MUTE, 11)
+    return viz.figure(s, 'How a tool update reaches you',
+                      'A tool is improved, saved on GitHub with every version kept, and the same link opens the new version after a reload.',
+                      'Four boxes left to right: 1 Tool improved, 2 Saved on GitHub, 3 Same link opens the new version, 4 You reload and see the new date.',
+                      'Left to right. Because the link stays the same, a bookmark always opens the newest version; the date in the tool&#39;s header and in the Updated column tells you which one you have.',
+                      [(viz.CYAN, 'the change'), (viz.GREEN, 'kept on GitHub'), (viz.YELLOW, 'the link you use'), (viz.ORANGE, 'what you do'), ('solid', 'next step', viz.DIM)])
+
 SECS = [
  ('Tool Library (open from here)', 'library', 'Every tool with what it does, what changed, and its link', 'Finding a tool and opening it',
   f'''<p>Open any tool with the <strong>Open tool</strong> link in its row. These links work for anyone, no Claude account needed: each tool runs right in your web browser.</p>
@@ -101,7 +118,7 @@ SECS = [
    ('Where they live', f'The tools are kept on GitHub, which records every version: <a href="{REPO}" target="_blank" rel="noopener">vibe-tools on GitHub ↗</a>'),
    ('Skills', f'Want Claude to build pages like these? See <a href="{SKILL_LIB}" target="_blank" rel="noopener">Swami&#39;s Claude Skills ↗</a>.'),
    ('Problems', 'Use the Swami link at the bottom of this page to email what happened, which tool, and which browser.'),
-  ])),
+  ]) + '\n' + update_flow()),
 ]
 
 GL = [
@@ -150,8 +167,8 @@ main = f'''  <div class="section cat-overview" data-title="Dashboard Summary" da
     </div>
   </div>
 {content}
-  <div class="section cat-reference" data-title="Glossary" data-cat="reference">
-    <div class="sec-head"><span class="sec-num">{N:02d}</span><span class="sec-title">Glossary</span><span class="cat-badge">REFERENCE</span><span class="chevron">▶</span></div>
+  <div class="section cat-source" data-title="Glossary" data-cat="source">
+    <div class="sec-head"><span class="sec-num">{N:02d}</span><span class="sec-title">Glossary</span><span class="cat-badge">GLOSSARY</span><span class="chevron">▶</span></div>
     <div class="sec-body">
       <p>Every term with a <span class="gterm-demo">dotted underline</span> in the dashboard links here — hover it for a quick definition, click it to land on its row. In the <strong>Appears in</strong> column, each number is a jump link to where that term is used in that section; the term flashes green when you arrive. <strong>Qty</strong> counts every mention across the content sections. Each term&#39;s <strong>Topic</strong> tag names what it is about, one color per topic.</p>
       <div class="table-wrap" data-desc="Glossary of terms">
@@ -168,22 +185,7 @@ T = T[:i0] + main + T[i1:]
 # no verbatim section on this page
 T = re.sub(r"/\* ---- verbatim content.*?\n}\n", '', T, count=1, flags=re.S)
 T = T.replace("const VERBATIM = `{{VERBATIM_TEXT}}`;", "")
-rep("def = row.cells[1].textContent.trim();",
-    "def = ([...row.cells].slice(1).find(c => !c.querySelector('.tid') && !c.matches('.gloss-uses,.gloss-count')) || {textContent:''}).textContent.trim();")
-rep("buildFloatingHeaders();\n", """buildFloatingHeaders();
-
-/* ---- glossary: start sorted by Topic column (asc) ---- */
-(function(){
-  const gsec = document.querySelector('.section[data-title="Glossary"]');
-  if(!gsec) return;
-  const table = gsec.querySelector('.table-wrap table');
-  if(!table || !table.tHead) return;
-  const ths = [...table.tHead.rows[0].cells];
-  const ti = ths.findIndex(th => { const t = th.childNodes[0]; return t && t.nodeType === 3 && t.nodeValue.trim().toUpperCase() === 'TOPIC'; });
-  if(ti < 0) return;
-  ths[ti].click();
-})();
-""")
+# (glossary hover-definition and Topic sort are built into the vibe template since Nov 28, 2026)
 left = re.findall(r'\{\{\w+\}\}', T)
 assert not left, left
 open(os.path.join(ROOT, 'index.html'), 'w', encoding='utf-8').write(T)
